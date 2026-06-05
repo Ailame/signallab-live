@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a6ef5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SignalLab">
+<title>SignalLab Live</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root{--bg:#f4f6f9;--surface:#ffffff;--surface2:#f0f3f7;--border:#dde2ea;--blue:#1a6ef5;--blue-light:#e8f0fe;--orange:#f57c1a;--red:#e53935;--green:#00c47a;--text:#1a1f2e;--text-muted:#6b7588;--text-label:#8a93a8;--radius:10px;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:13px;touch-action:manipulation}
+.app{display:flex;flex-direction:column;height:100dvh;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 14px;height:50px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:8px}
+.logo{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.logo-icon{width:28px;height:28px;background:var(--blue);border-radius:7px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:15px;height:15px}
+.logo-text{font-family:'DM Mono',monospace;font-weight:500;font-size:14px;letter-spacing:-.3px}
+.logo-text span{color:var(--blue)}
+.hdr-freq{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.hdr-freq-val{font-family:'DM Mono',monospace;font-size:18px;font-weight:300;color:var(--blue);line-height:1}
+.hdr-freq-label{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-label);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+.hdr-status{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--border)}
+.status-dot.active{background:var(--green);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.status-text{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-muted)}
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1;min-width:70px;padding:9px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;font-family:'DM Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-label);user-select:none;white-space:nowrap}
+.tab svg{width:16px;height:16px}
+.tab.active{border-bottom-color:var(--blue);color:var(--blue)}
+.panels{flex:1;overflow:hidden;position:relative}
+.panel-view{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden}
+.panel-view.active{display:flex}
+#spectroCanvas{width:100%;flex:1;display:block;image-rendering:pixelated}
+#freqCanvas{width:100%;flex:1;display:block}
+.stats-scroll{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.metric-title{font-family:'DM Mono',monospace;font-size:9.5px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--text-label);margin-bottom:6px}
+.metric-val{font-family:'DM Mono',monospace;font-size:28px;font-weight:300;color:var(--text);line-height:1}
+.metric-val .unit{font-size:12px;color:var(--text-muted);margin-left:3px}
+.metric-sub{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted);margin-top:5px}
+.metrics-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hist-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.hist-title{font-family:'DM Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-label);margin-bottom:8px}
+#histCanvas{width:100%;display:block;border-radius:4px}
+.legend-row{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-bottom:4px}
+.legend-line{width:18px;height:3px;border-radius:2px;flex-shrink:0}
+.ctrl-scroll{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ctrl-scroll::-webkit-scrollbar{width:3px}
+.ctrl-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.ctrl-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.ctrl-card-title{font-family:'DM Mono',monospace;font-size:9.5px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--text-label);margin-bottom:12px}
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ctrl-row:last-child{margin-bottom:0}
+.ctrl-label{font-size:13px;color:var(--text-muted)}
+.ctrl-val{font-family:'DM Mono',monospace;font-size:12px;color:var(--blue);font-weight:500;min-width:52px;text-align:right}
+.full-row{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.full-row:last-child{margin-bottom:0}
+.full-row .ctrl-row{margin-bottom:0}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:var(--border);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--blue);cursor:pointer;box-shadow:0 0 0 3px white,0 0 0 4px var(--blue)}
+select{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none}
+.action-bar{background:var(--surface);border-top:1px solid var(--border);padding:10px 14px;display:flex;gap:8px;flex-shrink:0}
+.btn{display:flex;align-items:center;justify-content:center;gap:5px;padding:10px 12px;border-radius:8px;border:1px solid transparent;font-family:'DM Sans',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;transition:all .12s;min-height:42px;white-space:nowrap}
+.btn svg{width:15px;height:15px;flex-shrink:0}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn:active{transform:scale(.96)}
+.btn-primary{background:var(--blue);color:white;flex:1.2}
+.btn-secondary{background:var(--surface2);color:var(--text);border-color:var(--border);flex:1}
+.btn-danger{background:#fff0f0;color:var(--red);border-color:#fcc;flex:.7}
+.btn-success{background:#e6faf3;color:#00a066;border-color:#a0e8cc;flex:1}
+.btn-icon{background:var(--surface2);border-color:var(--border);color:var(--text-muted);flex:0;padding:10px 13px}
+#overlay{position:fixed;inset:0;background:rgba(244,246,249,.96);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(6px);padding:24px}
+.overlay-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:36px 28px;text-align:center;max-width:360px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.1)}
+.overlay-icon{width:60px;height:60px;background:var(--blue-light);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+.overlay-icon svg{width:30px;height:30px;color:var(--blue)}
+.overlay-card h2{font-size:22px;font-weight:600;margin-bottom:8px;letter-spacing:-.3px}
+.overlay-card p{color:var(--text-muted);font-size:14px;line-height:1.6;margin-bottom:24px}
+.overlay-btns{display:flex;flex-direction:column;gap:10px}
+.overlay-btns .btn{padding:13px 20px;font-size:14px}
+.install-banner{margin-top:16px;padding:10px 14px;background:var(--blue-light);border-radius:8px;font-size:12px;color:var(--blue);line-height:1.5;display:none}
+#fileInput{display:none}
+</style>
+</head>
+<body>
+
+<div id="overlay">
+  <div class="overlay-card">
+    <div class="overlay-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M9 19V6l12-3v13M9 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12 0c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zM9 10l12-3"/>
+      </svg>
+    </div>
+    <h2>SignalLab Live</h2>
+    <p>Real-time audio signal analysis.<br>Upload a WAV file or use your microphone.</p>
+    <div class="overlay-btns">
+      <button class="btn btn-primary" onclick="startMic()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+        Start Microphone
+      </button>
+      <button class="btn btn-secondary" onclick="triggerFile()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        Upload WAV File
+      </button>
+    </div>
+    <div class="install-banner" id="installBanner">
+      📲 <strong>Install as app:</strong> tap Share → "Add to Home Screen" to use SignalLab as a native-feeling app.
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".wav,audio/*">
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <span class="logo-text">Signal<span>Lab</span></span>
+    </div>
+    <div class="hdr-freq">
+      <div class="hdr-freq-val" id="hdrFreq">— Hz</div>
+      <div class="hdr-freq-label">Base Frequency</div>
+    </div>
+    <div class="hdr-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span class="status-text" id="statusText">Idle</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('spectro',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" stroke-width="1"/></svg>
+      Spectro
+    </div>
+    <div class="tab" onclick="switchTab('freq',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Frequency
+    </div>
+    <div class="tab" onclick="switchTab('stats',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="18" y="3" width="3" height="18"/><rect x="10.5" y="8" width="3" height="13"/><rect x="3" y="13" width="3" height="8"/></svg>
+      Stats
+    </div>
+    <div class="tab" onclick="switchTab('controls',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg>
+      Controls
+    </div>
+  </div>
+
+  <div class="panels">
+
+    <div class="panel-view active" id="panel-spectro">
+      <canvas id="spectroCanvas"></canvas>
+    </div>
+
+    <div class="panel-view" id="panel-freq">
+      <div style="padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;gap:14px;align-items:center;flex-shrink:0">
+        <div class="legend-row" style="margin:0"><div class="legend-line" style="background:var(--blue)"></div><span>f₀ base</span></div>
+        <div class="legend-row" style="margin:0"><div class="legend-line" style="background:var(--orange)"></div><span>f₀' rate</span></div>
+        <div class="legend-row" style="margin:0"><div class="legend-line" style="background:var(--red)"></div><span>f₀'' accel</span></div>
+      </div>
+      <canvas id="freqCanvas"></canvas>
+    </div>
+
+    <div class="panel-view" id="panel-stats">
+      <div class="stats-scroll">
+        <div class="metric-card">
+          <div class="metric-title">Base Frequency f₀</div>
+          <div class="metric-val" id="metFreq">—<span class="unit">Hz</span></div>
+          <div class="metric-sub" id="metFreqRange">min — · max —</div>
+        </div>
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-title">1st Deriv. f₀'</div>
+            <div class="metric-val" style="font-size:20px;color:var(--orange)" id="metD1">—<span class="unit" style="color:var(--text-muted)">Hz/s</span></div>
+            <div class="metric-sub" id="metD1sub">avg —</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">2nd Deriv. f₀''</div>
+            <div class="metric-val" style="font-size:20px;color:var(--red)" id="metD2">—<span class="unit" style="color:var(--text-muted)">Hz/s²</span></div>
+            <div class="metric-sub" id="metD2sub">avg —</div>
+          </div>
+        </div>
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-title">Sample Rate</div>
+            <div class="metric-val" style="font-size:20px" id="metSR">—<span class="unit">Hz</span></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">Frame Rate</div>
+            <div class="metric-val" style="font-size:20px" id="metFPS">—<span class="unit">fps</span></div>
+          </div>
+        </div>
+        <div class="hist-card">
+          <div class="hist-title">Histogram — Base Frequency Distribution</div>
+          <canvas id="histCanvas" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-view" id="panel-controls">
+      <div class="ctrl-scroll">
+        <div class="ctrl-card">
+          <div class="ctrl-card-title">FFT Settings</div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Window Size</span><span class="ctrl-val" id="valFftSize">4096</span></div>
+            <select id="selFftSize" onchange="onFftSizeChange()">
+              <option value="512">512</option><option value="1024">1024</option>
+              <option value="2048">2048</option><option value="4096" selected>4096</option><option value="8192">8192</option>
+            </select>
+          </div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Window Type</span></div>
+            <select id="selWindow" onchange="params.windowType=this.value">
+              <option value="hann" selected>Hann</option><option value="hamming">Hamming</option>
+              <option value="blackman">Blackman</option><option value="rectangular">Rectangular</option>
+            </select>
+          </div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Scroll Speed</span><span class="ctrl-val" id="valSpeed">4</span></div>
+            <input type="range" min="1" max="12" value="4" step="1" oninput="params.speed=+this.value;document.getElementById('valSpeed').textContent=this.value">
+          </div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Smoothing</span><span class="ctrl-val" id="valSmooth">0.80</span></div>
+            <input type="range" min="0" max="0.99" value="0.80" step="0.01" oninput="params.smoothing=+this.value;document.getElementById('valSmooth').textContent=(+this.value).toFixed(2);if(analyser)analyser.smoothingTimeConstant=+this.value">
+          </div>
+        </div>
+
+        <div class="ctrl-card">
+          <div class="ctrl-card-title">Frequency Range</div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Min Freq</span><span class="ctrl-val" id="valFMin">50 Hz</span></div>
+            <input type="range" min="20" max="2000" value="50" step="10" oninput="params.fMin=+this.value;document.getElementById('valFMin').textContent=this.value+' Hz'">
+          </div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Max Freq</span><span class="ctrl-val" id="valFMax">8000 Hz</span></div>
+            <input type="range" min="1000" max="22050" value="8000" step="100" oninput="params.fMax=+this.value;document.getElementById('valFMax').textContent=this.value+' Hz'">
+          </div>
+        </div>
+
+        <div class="ctrl-card">
+          <div class="ctrl-card-title">Visual</div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Color Palette</span></div>
+            <select id="selPalette" onchange="params.palette=this.value">
+              <option value="plasma" selected>Plasma</option><option value="viridis">Viridis</option>
+              <option value="inferno">Inferno</option><option value="cool">Cool</option><option value="grayscale">Grayscale</option>
+            </select>
+          </div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Brightness</span><span class="ctrl-val" id="valBright">1.4</span></div>
+            <input type="range" min="0.5" max="3.0" value="1.4" step="0.1" oninput="params.brightness=+this.value;document.getElementById('valBright').textContent=this.value">
+          </div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Amp Threshold</span><span class="ctrl-val" id="valThresh">-60 dB</span></div>
+            <input type="range" min="-100" max="-10" value="-60" step="1" oninput="params.threshold=+this.value;document.getElementById('valThresh').textContent=this.value+' dB'">
+          </div>
+        </div>
+
+        <div class="ctrl-card">
+          <div class="ctrl-card-title">Time View</div>
+          <div class="full-row">
+            <div class="ctrl-row"><span class="ctrl-label">Time Window</span><span class="ctrl-val" id="valTimeZoom">6 s</span></div>
+            <input type="range" min="2" max="30" value="6" step="1" oninput="params.timeWindow=+this.value;document.getElementById('valTimeZoom').textContent=this.value+' s'">
+          </div>
+        </div>
+
+        <div class="ctrl-card">
+          <div class="ctrl-card-title">Export</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-secondary" style="flex:1" onclick="exportCSV()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Export CSV
+            </button>
+            <button class="btn btn-secondary" style="flex:1" onclick="exportPNG()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Export PNG
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-success" id="btnMic" onclick="startMic()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+      Mic
+    </button>
+    <button class="btn btn-secondary" id="btnUpload" onclick="triggerFile()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+      WAV
+    </button>
+    <button class="btn btn-secondary" id="btnPause" onclick="togglePause()" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="pauseIconSvg"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+    </button>
+    <button class="btn btn-danger" id="btnStop" onclick="stopAll()" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+// PWA manifest + service worker
+(function(){
+  function makeIcon(size){
+    const c=document.createElement('canvas');c.width=size;c.height=size;
+    const cx=c.getContext('2d');
+    cx.fillStyle='#1a6ef5';
+    if(cx.roundRect)cx.roundRect(0,0,size,size,size*.18);
+    else{cx.beginPath();cx.rect(0,0,size,size);}
+    cx.fill();
+    cx.strokeStyle='white';cx.lineWidth=size*.065;cx.lineJoin='round';cx.lineCap='round';
+    cx.beginPath();
+    [[.09,.5],[.25,.5],[.35,.2],[.5,.8],[.65,.5],[.75,.5],[.91,.5]].forEach(([x,y],i)=>{
+      i===0?cx.moveTo(x*size,y*size):cx.lineTo(x*size,y*size);
+    });
+    cx.stroke();
+    return c.toDataURL('image/png');
+  }
+  const manifest={name:"SignalLab Live",short_name:"SignalLab",description:"Real-time audio signal analysis",start_url:".",display:"standalone",background_color:"#f4f6f9",theme_color:"#1a6ef5",orientation:"any",icons:[{src:makeIcon(192),sizes:"192x192",type:"image/png"},{src:makeIcon(512),sizes:"512x512",type:"image/png"}]};
+  const mblob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
+  const ml=document.createElement('link');ml.rel='manifest';ml.href=URL.createObjectURL(mblob);
+  document.head.appendChild(ml);
+
+  const sw=`self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>{if(e.request.url.includes('fonts.g')){e.respondWith(caches.open('sl-fonts').then(c=>c.match(e.request).then(r=>r||fetch(e.request).then(res=>{c.put(e.request,res.clone());return res;}))));return;}e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});`;
+  if('serviceWorker' in navigator){
+    const sb=new Blob([sw],{type:'application/javascript'});
+    navigator.serviceWorker.register(URL.createObjectURL(sb)).catch(()=>{});
+  }
+
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();document.getElementById('installBanner').style.display='block';});
+  if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.matchMedia('(display-mode: standalone)').matches){
+    document.getElementById('installBanner').style.display='block';
+  }
+})();
+
+// TABS
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel-view').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+  setTimeout(resizeCanvases,30);
+}
+
+// PARAMS
+const params={fftSize:4096,windowType:'hann',speed:4,fMin:50,fMax:8000,palette:'plasma',threshold:-60,brightness:1.4,smoothing:.80,timeWindow:6};
+
+// STATE
+let audioCtx=null,analyser=null,source=null,animId=null,paused=false,running=false,micStream=null;
+let lastF=null,lastD1=null,lastT=null;
+const freqHistory=[],MAX_HISTORY=3000;
+let fpsFrames=0,fpsLast=performance.now(),fps=0;
+const HIST_BINS=36,histData=new Array(HIST_BINS).fill(0);
+let histMin=50,histMax=2000;
+const csvRows=[];
+
+// CANVASES
+const spectroCanvas=document.getElementById('spectroCanvas');
+const spectroCtx=spectroCanvas.getContext('2d');
+const freqCanvas=document.getElementById('freqCanvas');
+const freqCtx=freqCanvas.getContext('2d');
+const histCanvas=document.getElementById('histCanvas');
+const histCtx=histCanvas.getContext('2d');
+let waterfallBuffer=null,waterfallCtx=null,waterfallW=0,waterfallH=0;
+
+function resizeCanvases(){
+  const sp=document.getElementById('panel-spectro');
+  if(sp.classList.contains('active')){
+    const w=sp.clientWidth,h=sp.clientHeight;
+    spectroCanvas.width=w;spectroCanvas.height=h;
+    waterfallW=w;waterfallH=h;
+    const nb=document.createElement('canvas');nb.width=w;nb.height=h;
+    const nc=nb.getContext('2d');
+    if(waterfallBuffer)nc.drawImage(waterfallBuffer,0,0,w,h);
+    waterfallBuffer=nb;waterfallCtx=nc;
+  }
+  const fp=document.getElementById('panel-freq');
+  if(fp.classList.contains('active')){
+    const legend=fp.querySelector('div');
+    freqCanvas.width=fp.clientWidth;
+    freqCanvas.height=fp.clientHeight-(legend?legend.clientHeight:32);
+  }
+  histCanvas.width=Math.max(10,histCanvas.parentElement.clientWidth-24);
+}
+window.addEventListener('resize',resizeCanvases);
+setTimeout(resizeCanvases,100);
+
+// PALETTES
+function lerpC(a,b,t){return[a[0]+(b[0]-a[0])*t|0,a[1]+(b[1]-a[1])*t|0,a[2]+(b[2]-a[2])*t|0];}
+function mapCS(t,stops){const n=stops.length-1,i=Math.min(t*n|0,n-1),f=t*n-i,c=lerpC(stops[i],stops[i+1],f);return`rgb(${c[0]},${c[1]},${c[2]})`;}
+const PAL={plasma:[[13,8,135],[84,2,163],[139,10,165],[185,50,137],[219,92,104],[244,136,73],[254,188,43],[240,249,33]],viridis:[[68,1,84],[72,40,120],[62,83,160],[49,124,183],[38,166,173],[53,183,121],[110,206,88],[253,231,37]],inferno:[[0,0,4],[40,11,84],[101,21,110],[159,42,99],[212,72,66],[245,125,21],[252,193,44],[252,255,164]],cool:[[0,180,255],[0,140,255],[60,80,255],[140,0,255],[200,0,200]],grayscale:[[10,10,10],[255,255,255]]};
+function getColor(t,p){return mapCS(t,PAL[p]||PAL.plasma);}
+
+// AUDIO
+async function initAudio(){
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')await audioCtx.resume();
+  analyser=audioCtx.createAnalyser();
+  analyser.fftSize=params.fftSize;
+  analyser.smoothingTimeConstant=params.smoothing;
+  analyser.connect(audioCtx.destination);
+}
+function onFftSizeChange(){params.fftSize=+document.getElementById('selFftSize').value;document.getElementById('valFftSize').textContent=params.fftSize;if(analyser)analyser.fftSize=params.fftSize;}
+
+async function startMic(){
+  closeOverlay();
+  try{
+    await initAudio();stopSource();
+    micStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    source=audioCtx.createMediaStreamSource(micStream);
+    source.connect(analyser);
+    startLoop();setRunning(true);
+  }catch(e){alert('Microphone access denied.\n'+e.message);}
+}
+function triggerFile(){document.getElementById('fileInput').click();}
+document.getElementById('fileInput').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  closeOverlay();await initAudio();stopSource();
+  const ab=await file.arrayBuffer();
+  const ab2=await audioCtx.decodeAudioData(ab);
+  source=audioCtx.createBufferSource();source.buffer=ab2;
+  source.connect(analyser);source.start(0);
+  source.onended=()=>{if(running)stopAll();};
+  startLoop();setRunning(true);e.target.value='';
+});
+function stopSource(){
+  if(source){try{source.disconnect();source.stop&&source.stop();}catch(e){}source=null;}
+  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}
+}
+function stopAll(){
+  stopSource();if(animId){cancelAnimationFrame(animId);animId=null;}
+  running=false;paused=false;setRunning(false);
+  document.getElementById('overlay').style.display='flex';
+  if(waterfallCtx)waterfallCtx.clearRect(0,0,waterfallW,waterfallH);
+  spectroCtx.clearRect(0,0,spectroCanvas.width,spectroCanvas.height);
+}
+function togglePause(){
+  if(!running)return;paused=!paused;
+  const svg=document.getElementById('pauseIconSvg');
+  if(paused){svg.innerHTML='<polygon points="5 3 19 12 5 21 5 3"/>';document.getElementById('statusDot').classList.remove('active');document.getElementById('statusText').textContent='Paused';}
+  else{svg.innerHTML='<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';document.getElementById('statusDot').classList.add('active');document.getElementById('statusText').textContent='Live';}
+}
+function setRunning(on){
+  running=on;
+  document.getElementById('btnPause').disabled=!on;
+  document.getElementById('btnStop').disabled=!on;
+  document.getElementById('statusDot').classList.toggle('active',on);
+  document.getElementById('statusText').textContent=on?'Live':'Idle';
+}
+function closeOverlay(){document.getElementById('overlay').style.display='none';}
+
+// PITCH
+function detectPitch(buf,sr){
+  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];
+  rms=Math.sqrt(rms/buf.length);if(rms<0.008)return null;
+  const minP=Math.floor(sr/2000),maxP=Math.floor(sr/50);
+  let best=-1,bestP=-1;
+  for(let lag=minP;lag<=maxP&&lag<buf.length;lag++){
+    let c=0;for(let i=0;i<buf.length-lag;i++)c+=buf[i]*buf[i+lag];
+    if(c>best){best=c;bestP=lag;}
+  }
+  if(bestP<0||best<0.01)return null;
+  function ac(l){let c=0;for(let i=0;i<buf.length-l;i++)c+=buf[i]*buf[i+l];return c;}
+  const y1=bestP>minP?ac(bestP-1):best,y3=bestP<maxP?ac(bestP+1):best;
+  const d=2*(2*best-y1-y3);
+  return sr/(d!==0?bestP+(y1-y3)/d:bestP);
+}
+
+// LOOP
+let lastFT=0;
+function startLoop(){
+  if(animId)cancelAnimationFrame(animId);
+  lastFT=performance.now();
+  function loop(now){
+    if(!running)return;
+    animId=requestAnimationFrame(loop);
+    if(paused)return;
+    const dt=(now-lastFT)/1000;lastFT=now;
+    fpsFrames++;
+    if(now-fpsLast>600){fps=Math.round(fpsFrames*1000/(now-fpsLast));fpsFrames=0;fpsLast=now;document.getElementById('metFPS').innerHTML=fps+'<span class="unit">fps</span>';}
+    const freqBuf=new Float32Array(analyser.frequencyBinCount);
+    const timeBuf=new Float32Array(analyser.fftSize);
+    analyser.getFloatFrequencyData(freqBuf);
+    analyser.getFloatTimeDomainData(timeBuf);
+    const sr=audioCtx.sampleRate;
+    const ap=document.querySelector('.panel-view.active')?.id;
+    if(ap==='panel-spectro'){if(!waterfallW)resizeCanvases();drawSpectrogram(freqBuf,sr,dt);}
+    if(ap==='panel-freq'){if(!freqCanvas.width)resizeCanvases();drawFreqChart();}
+    const pitch=detectPitch(timeBuf,sr);
+    processPitch(pitch,now/1000);
+  }
+  animId=requestAnimationFrame(loop);
+}
+
+// SPECTROGRAM
+function drawSpectrogram(freqBuf,sr,dt){
+  if(!waterfallBuffer||waterfallW<=0||waterfallH<=0)return;
+  const W=waterfallW,H=waterfallH;
+  const sc=Math.max(1,Math.round(params.speed*dt*60));
+  const img=waterfallCtx.getImageData(sc,0,W-sc,H);
+  waterfallCtx.putImageData(img,0,0);
+  waterfallCtx.clearRect(W-sc,0,sc,H);
+  const binHz=sr/analyser.fftSize;
+  const col=waterfallCtx.createImageData(sc,H);
+  const d=col.data;
+  for(let py=0;py<H;py++){
+    const freq=params.fMax-(py/(H-1))*(params.fMax-params.fMin);
+    const bin=Math.round(freq/binHz);
+    const db=bin<freqBuf.length?freqBuf[bin]:-150;
+    let t=Math.max(0,Math.min(1,(db-params.threshold)/(-params.threshold)*params.brightness));
+    if(db<params.threshold)t=0;
+    const cs=getColor(t,params.palette);
+    const m=cs.match(/\d+/g);
+    const r=+m[0],g=+m[1],b=+m[2];
+    for(let px=0;px<sc;px++){const i=(py*sc+px)*4;d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=255;}
+  }
+  waterfallCtx.putImageData(col,W-sc,0);
+  spectroCtx.clearRect(0,0,W,H);
+  spectroCtx.drawImage(waterfallBuffer,0,0);
+  spectroCtx.font='10px DM Mono,monospace';spectroCtx.fillStyle='rgba(255,255,255,.55)';
+  for(let i=0;i<=5;i++){
+    const f=params.fMin+(params.fMax-params.fMin)*(1-i/5);
+    const lbl=f>=1000?(f/1000).toFixed(1)+'k':Math.round(f)+'';
+    spectroCtx.fillText(lbl,4,(i/5)*H+11);
+  }
+}
+
+// PITCH PROCESS
+function processPitch(pitch,t){
+  let d1=null,d2=null;
+  if(pitch!==null){
+    if(lastF!==null&&lastT!==null){
+      const dt=t-lastT;
+      if(dt>0){d1=(pitch-lastF)/dt;if(lastD1!==null)d2=(d1-lastD1)/dt;lastD1=d1;}
+    }
+    lastF=pitch;lastT=t;
+    const bi=Math.floor((pitch-histMin)/(histMax-histMin)*HIST_BINS);
+    if(bi>=0&&bi<HIST_BINS)histData[bi]++;
+    csvRows.push([t.toFixed(3),pitch.toFixed(2),d1!==null?d1.toFixed(3):'',d2!==null?d2.toFixed(3):''].join(','));
+    document.getElementById('hdrFreq').textContent=pitch.toFixed(1)+' Hz';
+  }
+  freqHistory.push({t,f:pitch,d1,d2});
+  if(freqHistory.length>MAX_HISTORY)freqHistory.shift();
+}
+
+// FREQ CHART
+function drawFreqChart(){
+  const W=freqCanvas.width,H=freqCanvas.height;
+  if(W<=0||H<=0)return;
+  const ctx=freqCtx;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#f8fafd';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#e4e9f0';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const y=i/5*H;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  for(let i=0;i<=8;i++){const x=i/8*W;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  const now=freqHistory.length>0?freqHistory[freqHistory.length-1].t:0;
+  const tMin=now-params.timeWindow;
+  const vis=freqHistory.filter(h=>h.t>=tMin);
+  if(vis.length<2)return;
+  const fv=vis.filter(h=>h.f!==null).map(h=>h.f);
+  if(fv.length===0)return;
+  const fmn=Math.min(...fv),fmx=Math.max(...fv),fp=(fmx-fmn)*.15+20;
+  const fR=[fmn-fp,fmx+fp];
+  const mX=t=>((t-tMin)/params.timeWindow)*W;
+  const mY=(v,r)=>H-((v-r[0])/(r[1]-r[0]))*H*.85-H*.05;
+  function dl(key,color,lw,yFn){
+    ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.lineCap='round';
+    let s=false;
+    for(const p of vis){const v=p[key];if(v===null||v===undefined){s=false;continue;}const x=mX(p.t),y=yFn(v);s?ctx.lineTo(x,y):ctx.moveTo(x,y);s=true;}
+    ctx.stroke();
+  }
+  dl('f','#1a6ef5',2.5,v=>mY(v,fR));
+  const d1v=vis.filter(h=>h.d1!==null).map(h=>Math.abs(h.d1));
+  if(d1v.length>1){const dm=Math.max(...d1v)||1;dl('d1','#f57c1a',1.8,v=>mY(v||0,[-dm,dm])*.28+H*.38);}
+  const d2v=vis.filter(h=>h.d2!==null).map(h=>Math.abs(h.d2));
+  if(d2v.length>1){const dm=Math.max(...d2v)||1;dl('d2','#e53935',1.5,v=>mY(v||0,[-dm,dm])*.18+H*.78);}
+  ctx.font='10px DM Mono,monospace';ctx.fillStyle='#8a93a8';
+  for(let i=0;i<=4;i++){const v=fR[0]+(fR[1]-fR[0])*i/4,y=mY(v,fR);if(y>12&&y<H-4)ctx.fillText(Math.round(v)+'Hz',4,y-2);}
+}
+
+// HISTOGRAM
+function drawHistogram(){
+  const W=histCanvas.width,H=120;histCanvas.height=H;
+  histCtx.clearRect(0,0,W,H);histCtx.fillStyle='#f8fafd';histCtx.fillRect(0,0,W,H);
+  const mx=Math.max(...histData,1),bw=W/HIST_BINS,pB=18;
+  for(let i=0;i<HIST_BINS;i++){
+    const t=histData[i]/mx,bh=t*(H-pB-4),x=i*bw,y=H-pB-bh;
+    const g=histCtx.createLinearGradient(0,y,0,H-pB);
+    g.addColorStop(0,'#1a6ef5');g.addColorStop(1,'rgba(77,142,247,.4)');
+    histCtx.fillStyle=g;histCtx.fillRect(x+.5,y,Math.max(1,bw-1.5),bh);
+  }
+  histCtx.font='9px DM Mono,monospace';histCtx.fillStyle='#8a93a8';
+  histCtx.fillText(Math.round(histMin)+'Hz',2,H-4);
+  histCtx.fillText(Math.round((histMin+histMax)/2)+'Hz',W/2-14,H-4);
+  histCtx.fillText(Math.round(histMax)+'Hz',W-36,H-4);
+}
+
+// METRICS
+function updateMetrics(){
+  const rec=freqHistory.filter(h=>h.f!==null).slice(-300);
+  if(rec.length===0)return;
+  const fv=rec.map(h=>h.f),cur=fv[fv.length-1],mn=Math.min(...fv),mx=Math.max(...fv);
+  document.getElementById('metFreq').innerHTML=cur.toFixed(1)+'<span class="unit">Hz</span>';
+  document.getElementById('metFreqRange').textContent='min '+mn.toFixed(0)+' · max '+mx.toFixed(0);
+  const d1v=rec.filter(h=>h.d1!==null).map(h=>h.d1);
+  if(d1v.length>0){const c=d1v[d1v.length-1],a=d1v.reduce((s,v)=>s+v,0)/d1v.length;document.getElementById('metD1').innerHTML=c.toFixed(1)+'<span class="unit" style="color:var(--text-muted)">Hz/s</span>';document.getElementById('metD1sub').textContent='avg '+a.toFixed(1);}
+  const d2v=rec.filter(h=>h.d2!==null).map(h=>h.d2);
+  if(d2v.length>0){const c=d2v[d2v.length-1],a=d2v.reduce((s,v)=>s+v,0)/d2v.length;document.getElementById('metD2').innerHTML=c.toFixed(1)+'<span class="unit" style="color:var(--text-muted)">Hz/s²</span>';document.getElementById('metD2sub').textContent='avg '+a.toFixed(1);}
+  if(audioCtx)document.getElementById('metSR').innerHTML=audioCtx.sampleRate+'<span class="unit">Hz</span>';
+}
+
+setInterval(()=>{
+  const ap=document.querySelector('.panel-view.active')?.id;
+  if(ap==='panel-stats'&&running&&!paused){drawHistogram();updateMetrics();}
+  if(ap==='panel-freq'&&running&&!paused)drawFreqChart();
+},250);
+
+// EXPORT
+function exportCSV(){if(csvRows.length===0){alert('No data yet.');return;}const b=new Blob(['time_s,freq_hz,d1_hz_per_s,d2_hz_per_s2\n'+csvRows.join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='signallab_'+Date.now()+'.csv';a.click();}
+function exportPNG(){const a=document.createElement('a');a.href=spectroCanvas.toDataURL('image/png');a.download='signallab_spectro_'+Date.now()+'.png';a.click();}
+</script>
+</body>
+</html>
