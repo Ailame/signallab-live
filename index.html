@@ -408,7 +408,7 @@ async function initAudio(){
   analyser=audioCtx.createAnalyser();
   analyser.fftSize=params.fftSize;
   analyser.smoothingTimeConstant=params.smoothing;
-  analyser.connect(audioCtx.destination);
+  // analyser NOT connected to destination - prevents mic echo
 }
 function onFftSizeChange(){params.fftSize=+document.getElementById('selFftSize').value;document.getElementById('valFftSize').textContent=params.fftSize;if(analyser)analyser.fftSize=params.fftSize;}
 
